@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <title>Muellera graciliflora</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-minimap@3.6.1/dist/Control.MiniMap.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet-minimap@3.6.1/dist/Control.MiniMap.min.js"></script>
+    <script src="https://unpkg.com/georaster"></script>
+    <script src="https://unpkg.com/georaster-layer-for-leaflet"></script>
+
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; font-family: Arial, sans-serif; }
+        #map { width: 100%; height: 100vh; }
+        .hover-info {
+            position: absolute; z-index: 1000; display: none; pointer-events: none;
+            background: rgba(255,255,255,0.96); border: 1px solid #bbb; border-radius: 6px;
+            padding: 8px 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); font-size: 14px; line-height: 1.3;
+        }
+        .legend-box {
+            display: inline-block; width: 12px; height: 12px; margin-right: 6px;
+            vertical-align: middle; border: 1px solid rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <div id="hover-info" class="hover-info"></div>
+
+    <script>
+        const species = "Muellera graciliflora";
+        const speciesData = [{"type":"Feature","geometry":{"type":"Point","coordinates":[-49.157022,-25.32217]},"properties":{}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-49.157022,-25.32217]},"properties":{}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-49.171688,-25.314339]},"properties":{}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-49.169722,-25.316389]},"properties":{}},{"type":"Feature","geometry":{"type":"Point","coordinates":[-49.171688,-25.314339]},"properties":{}}];
+        const AOOgeometry = {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"Cell width":"2 Km","Cell area":"4 Km2"},"geometry":{"type":"Polygon","coordinates":[[[-49.18425560645575,-25.318254500000005],[-49.18425560645575,-25.300268092725513],[-49.16435435670827,-25.300268092725513],[-49.16435435670827,-25.318254500000005],[-49.18425560645575,-25.318254500000005]]]}},{"type":"Feature","properties":{"Cell width":"2 Km","Cell area":"4 Km2"},"geometry":{"type":"Polygon","coordinates":[[[-49.16435435670827,-25.336240907274497],[-49.16435435670827,-25.318254500000005],[-49.144453106960796,-25.318254500000005],[-49.144453106960796,-25.336240907274497],[-49.16435435670827,-25.336240907274497]]]}}]};
+        const EOOgeometry = {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"EOO":"0.082 Km2"},"geometry":{"type":"Polygon","coordinates":[[[-49.169722,-25.316389],[-49.171688,-25.314339],[-49.157022,-25.32217],[-49.169722,-25.316389]]]}}]};
+        const AOO_BUNDLE = {"xmin":-49.1841093,"ymin":-25.3359944,"xmax":-49.1444936,"ymax":-25.3004212,"width":147,"height":132,"noDataValue":0,"tifBase64":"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"};
+        const EOO_BUNDLE = {"xmin":-49.171443,"ymin":-25.3219807,"xmax":-49.1571598,"ymax":-25.3144349,"width":53,"height":28,"noDataValue":0,"tifBase64":"SUkqAAgAAAATAAABAwABAAAANQAAAAEBAwABAAAAHAAAAAIBAwABAAAACAAAAAMBAwABAAAABQAAAAYBAwABAAAAAQAAABUBAwABAAAAAQAAABwBAwABAAAAAQAAAD0BAwABAAAAAQAAAEIBAwABAAAAAAEAAEMBAwABAAAAAAEAAEQBBAABAAAAkgEAAEUBBAABAAAABQIAAFMBAwABAAAAAQAAAA6DDAADAAAA8gAAAIKEDAAGAAAACgEAAK+HAwAgAAAAOgEAALCHDAACAAAAegEAALGHAgAIAAAAigEAAIGkAgACAAAAMAAAAAAAAACC8RZuXqkxP5LkFm5eqTE/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACB2mXY8ZVIwHus0M1+UDnAAAAAAAAAAAABAAEAAAAHAAAEAAABAAIAAQQAAAEAAQAACAAAAQDmEAEIsYcHAAAABggAAAEAjiMJCLCHAQABAAsIsIcBAAAAiG10lh2kckAAAABAplRYQVdHUyA4NHwAgAVAEDgkFg0HhEJhULhkNh0PiERiUTikVi0XggVgUYjkdj0fkEhkUjhkakknlEplUrlkLjUblsxmUzmk1jMvm05nU7nkTl4VB89oVDok5n4PoNFpVLpkgn4DAdJptTqlVksaAdAmFWrldqdQpFIrdesllnthBIJs1rtlGtNpttxuUrt9wud3vEftNQAd5v1/il8qGAwmFq+Dw2JxQAl99xePwFZCuOyGVu98y2ZueYzWdtecz2hr2I0Wlquk02ppYVDGq11KDGt1+znux2m33G53W73m932/4HB4XD4nF43H5HJ5XL5nN53P6HR6XT6nV63X7HZ7Xb7nd73f8Hh8Xj8nl83n9Hp9Xr9nt93v+Hx+Xz+n1+33/H5/X7/n9/z/wBAMBQHAkCwNA8EQTBUFwZBsHQfCEIwlCcKQrC0LwxDMNQ3DkOw9D8QRDEURxJEsTRPFEUxVFcWRbF0XxhGMZRnGkaxtG8cRzHUdx5HsfR/IEgyFIciSLI0jyRJMlSXJkmydJ8oSjKUpypKsrSvLEsy1LcuS7L0vzBMMxTHMkyzNM80TTNU1zZNs3TfOE4zlOc6TrO07zxPM9T3Pk+z9P9AUDQVB0JQtDUPRFE0VRdGUbR1H0hSNJUnSlK0tS9MUzTVN05TtPU/UFQ1FUdSVLU1T1RVNVVXVlW1dV9YVjWVZ1pAqAg=="};
+
+        const rasterLabels = {
+            "1": "Forest", "2": "Leñosas cerradas", "3": "Forest formation",
+            "4": "Savanna formation", "5": "Mangrove", "6": "Flooded forest",
+            "9": "Forest plantation", "10": "Natural non forest formation",
+            "11": "Wetland", "12": "Grassland", "13": "Other non forest formations",
+            "14": "Farming", "15": "Pasture", "18": "Agriculture",
+            "19": "Temporary crop", "20": "Sugar cane", "21": "Mosaic of uses",
+            "22": "Non vegetated area", "23": "Beach, dune and sand spot",
+            "24": "Urban area", "25": "Other non vegetated areas", "26": "Water body",
+            "27": "Non observed", "29": "Rocky outcrop", "30": "Mining",
+            "31": "Aquaculture", "32": "Salt flat", "33": "River, lake and ocean",
+            "35": "Oil palm", "36": "Perennial crop", "37": "Artificial water body",
+            "39": "Soybean", "40": "Rice", "41": "Other temporary crops",
+            "42": "Open grassland", "43": "Closed grassland", "44": "Sparse grassland",
+            "45": "Sparse natural woodlands", "46": "Coffee", "47": "Citrus",
+            "48": "Other perennial crops", "49": "Wooded sandbank vegetation",
+            "50": "Herbaceous sandbank vegetation", "51": "Urban area",
+            "52": "Infrastructure", "53": "Other urbanized areas",
+            "54": "Reservoirs (hydroelectric and water supply)",
+            "55": "Artificial lakes and ponds", "56": "Other artificial water bodies",
+            "57": "Simple crop", "58": "Multiple crops", "62": "Cotton"
+        };
+
+        const colorMap = {
+            1:"#129912", 2:"#006400", 3:"#006400", 4:"#00ff00", 5:"#687537",
+            6:"#76a5af", 7:"#29eee4", 8:"#77a605", 9:"#ad4413", 10:"#bbfcac",
+            11:"#45C2A5", 12:"#B8AF4F", 13:"#f1c232", 14:"#ffffb2", 15:"#FFD966",
+            16:"#f6b26b", 17:"#f99f40", 18:"#e974ed", 19:"#D5A6BD", 20:"#C27BA0",
+            21:"#fff3bf", 22:"#EA9999", 23:"#dd7e6b", 24:"#aa0000", 25:"#ff3d3d",
+            26:"#0000ff", 27:"#D5D5E5", 28:"#dd497f", 29:"#665a3a", 30:"#af2a2a",
+            31:"#02106f", 32:"#968c46", 33:"#0000ff", 34:"#4FD3FF", 35:"#BA6A27",
+            36:"#f3b4f1", 37:"#02106f", 38:"#02106f", 39:"#e075ad", 40:"#982c9e",
+            41:"#e787f8", 42:"#EBEBE0", 43:"#C2C2A3", 44:"#6B6B47", 45:"#D0FFD0",
+            46:"#cca0d4", 47:"#d082de", 48:"#cd49e4", 49:"#6b9932", 50:"#66ffcc",
+            51:"#aa0000", 52:"#aa0000", 53:"#aa0000", 54:"#02106f", 55:"#02106f",
+            56:"#02106f", 57:"#CC66FF", 58:"#FF6666", 59:"#006400", 60:"#8d9e8b",
+            61:"#84ff75", 62:"#ff69b4"
+        };
+
+        function hexToRgb(hex) {
+            if (!hex) return null;
+            const clean = hex.replace("#", "");
+            const bigint = parseInt(clean, 16);
+            return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes.buffer;
+        }
+
+        async function buildGeoRasterLayer(bundle, layerName, noDataValue) {
+            if (!bundle || !bundle.tifBase64) return null;
+
+            const arrayBuffer = base64ToArrayBuffer(bundle.tifBase64);
+            const georaster = await parseGeoraster(arrayBuffer);
+
+            const layer = new GeoRasterLayer({
+                georaster,
+                opacity: 1,
+                pixelValuesToColorFn: values => {
+                    const v = values[0];
+                    if (v == null || v === 0 || v === noDataValue || isNaN(v)) return null;
+                    const hex = colorMap[v];
+                    if (!hex) return null;
+                    const [r, g, b] = hexToRgb(hex);
+                    return `rgba(${r},${g},${b},1)`;
+                },
+                resolution: 256
+            });
+
+            // Guarda georaster para o hover
+            layer._georaster = georaster;
+            layer._layerName = layerName;
+
+            return layer;
+        }
+
+        function getValueAtLatLng(georaster, latlng) {
+            const { lat, lng } = latlng;
+            const { xmin, xmax, ymin, ymax, width, height, values } = georaster;
+
+            if (lng < xmin || lng > xmax || lat < ymin || lat > ymax) return null;
+
+            const col = Math.floor((lng - xmin) / (xmax - xmin) * width);
+            const row = Math.floor((ymax - lat) / (ymax - ymin) * height);
+
+            if (col < 0 || col >= width || row < 0 || row >= height) return null;
+
+            const value = georaster.values[0][row][col];
+            if (value == null || value === 0 || isNaN(value)) return null;
+
+            return value;
+        }
+
+        async function initializeMap() {
+            const worldImagery = L.tileLayer(
+                'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                { maxZoom: 19, attribution: '&copy; World Imagery' }
+            );
+
+            const map = L.map('map', { layers: [worldImagery] });
+            const hoverInfo = document.getElementById("hover-info");
+
+            const records = L.geoJson(speciesData, {
+                onEachFeature: function (feature, layer) {
+                    const popupContent = [];
+                    for (const key in feature.properties) {
+                        popupContent.push(`${key}: ${feature.properties[key]}`);
+                    }
+                    layer.bindPopup(popupContent.join("<br>"));
+                }
+            }).addTo(map);
+
+            const layerAoo = L.geoJson(AOOgeometry, {
+                style: { fillOpacity: 0, color: 'black' }
+            }).addTo(map);
+
+            let layerEoo = null;
+            const hasEoo = !!(
+                EOOgeometry && EOOgeometry.features &&
+                EOOgeometry.features.length > 0 && EOOgeometry.features[0] !== null
+            );
+
+            if (hasEoo) {
+                layerEoo = L.geoJson(EOOgeometry, {
+                    style: { fillOpacity: 0, color: 'black' }
+                }).addTo(map);
+            }
+
+            const noDataValue = AOO_BUNDLE?.noDataValue ?? 0;
+
+            const aooRasterLayer = await buildGeoRasterLayer(AOO_BUNDLE, "AOO MapBiomas", noDataValue);
+            const eooRasterLayer = hasEoo
+                ? await buildGeoRasterLayer(EOO_BUNDLE, "EOO MapBiomas", EOO_BUNDLE?.noDataValue ?? 0)
+                : null;
+
+            if (aooRasterLayer) {
+                aooRasterLayer.addTo(map);
+                map.fitBounds(aooRasterLayer.getBounds());
+            }
+
+            if (eooRasterLayer) {
+                eooRasterLayer.addTo(map);
+            }
+
+            // Hover
+            const rasterLayers = [eooRasterLayer, aooRasterLayer].filter(Boolean);
+
+            map.on("mousemove", function (event) {
+                hoverInfo.style.display = "none";
+
+                for (const layer of rasterLayers) {
+                    if (!map.hasLayer(layer)) continue;
+
+                    const value = getValueAtLatLng(layer._georaster, event.latlng);
+                    if (value == null) continue;
+
+                    const label = rasterLabels[String(value)] || String(value);
+                    const color = colorMap[value] || "transparent";
+
+                    hoverInfo.innerHTML = `
+                        <div><strong>${layer._layerName}</strong></div>
+                        <div><span class="legend-box" style="background:${color}"></span>${label}</div>
+                        <div>Classe: ${value}</div>
+                    `;
+                    hoverInfo.style.left = `${event.originalEvent.clientX + 12}px`;
+                    hoverInfo.style.top = `${event.originalEvent.clientY + 12}px`;
+                    hoverInfo.style.display = "block";
+                    break;
+                }
+            });
+
+            map.on("mouseout", () => { hoverInfo.style.display = "none"; });
+
+            const baseMaps = { "World Imagery": worldImagery };
+            const overlayMaps = { "Coletas": records, "AOO": layerAoo };
+
+            if (aooRasterLayer) overlayMaps["AOO MapBiomas"] = aooRasterLayer;
+            if (hasEoo && layerEoo) overlayMaps["EOO"] = layerEoo;
+            if (hasEoo && eooRasterLayer) overlayMaps["EOO MapBiomas"] = eooRasterLayer;
+
+            L.control.layers(baseMaps, overlayMaps).addTo(map);
+
+            const allLayers = [records, layerAoo];
+            if (layerEoo) allLayers.push(layerEoo);
+            const allPoints = allLayers.reduce((acc, l) => acc.concat(l.getLayers()), []);
+
+            if (allPoints.length > 0) {
+                map.fitBounds(new L.featureGroup(allPoints).getBounds());
+            } else if (aooRasterLayer) {
+                map.fitBounds(aooRasterLayer.getBounds());
+            }
+
+            new L.Control.MiniMap(
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 })
+            ).addTo(map);
+
+            setTimeout(() => map.invalidateSize(), 200);
+        }
+
+        initializeMap();
+    </script>
+</body>
+</html>
